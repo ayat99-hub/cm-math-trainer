@@ -1,0 +1,1195 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>لعبة المعداد التفاعلي (السوروبان)</title>
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --card: #ffffff;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --wood: #7c4a21;
+      --wood-dark: #4e2d13;
+      --rod: #d6b89c;
+      --bead-inactive: #3b82f6;
+      --bead-inactive-dark: #1d4ed8;
+      --bead-active: #f97316;
+      --bead-active-dark: #c2410c;
+      --text: #1e293b;
+      --muted: #64748b;
+      --success: #16a34a;
+      --warning: #eab308;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    body {
+      background: linear-gradient(135deg, #eef4ff 0%, #fef6ec 100%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px 12px 40px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 820px;
+      background: var(--card);
+      border-radius: 24px;
+      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.08);
+      padding: 24px;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 18px;
+    }
+
+    header h1 {
+      font-size: 1.7rem;
+      color: var(--wood-dark);
+      margin-bottom: 6px;
+    }
+
+    header p {
+      font-size: 0.95rem;
+      color: var(--muted);
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: center;
+      margin-bottom: 20px;
+    }
+
+    button, select {
+      border: none;
+      border-radius: 12px;
+      padding: 10px 16px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    button:active {
+      transform: scale(0.96);
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+      box-shadow: 0 4px 10px rgba(37, 99, 235, 0.25);
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-secondary {
+      background: #e2e8f0;
+      color: var(--text);
+    }
+
+    .btn-secondary:hover {
+      background: #cbd5e1;
+    }
+
+    .btn-warning {
+      background: #fef08a;
+      color: #854d0e;
+    }
+
+    .btn-warning:hover {
+      background: #fde047;
+    }
+
+    .btn-success {
+      background: var(--success);
+      color: #fff;
+    }
+
+    .btn-active {
+      background: var(--bead-active);
+      color: #fff;
+    }
+
+    select {
+      background: #f1f5f9;
+      color: var(--text);
+      border: 1px solid #cbd5e1;
+    }
+
+    .display-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      background: #f8fafc;
+      border: 2px solid #e2e8f0;
+      border-radius: 16px;
+      padding: 14px 20px;
+      margin-bottom: 18px;
+    }
+
+    .value-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .value-label {
+      font-size: 0.95rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .value-num {
+      font-size: 2rem;
+      font-weight: 800;
+      color: var(--primary);
+      letter-spacing: 2px;
+      min-width: 110px;
+      text-align: center;
+      direction: ltr;
+    }
+
+    .challenge-panel {
+      display: none;
+      background: #fff7ed;
+      border: 2px solid #fdba74;
+      border-radius: 16px;
+      padding: 14px 18px;
+      margin-bottom: 18px;
+      text-align: center;
+    }
+
+    .challenge-panel.active {
+      display: block;
+    }
+
+    .challenge-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 10px;
+    }
+
+    .target-num {
+      font-size: 1.8rem;
+      font-weight: 800;
+      color: #ea580c;
+      direction: ltr;
+    }
+
+    .score-badge {
+      background: #16a34a;
+      color: #fff;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.9rem;
+      font-weight: 700;
+    }
+
+    .feedback {
+      font-size: 1rem;
+      font-weight: 700;
+      min-height: 24px;
+    }
+
+    /* إطار المعداد */
+    .abacus-wrapper {
+      overflow-x: auto;
+      padding-bottom: 8px;
+    }
+
+    .abacus-frame {
+      direction: ltr;
+      background: var(--wood);
+      border: 10px solid var(--wood-dark);
+      border-radius: 18px;
+      padding: 16px 14px;
+      display: flex;
+      justify-content: space-around;
+      gap: 8px;
+      min-width: 340px;
+      box-shadow: inset 0 6px 16px rgba(0, 0, 0, 0.35), 0 8px 20px rgba(0, 0, 0, 0.15);
+      position: relative;
+    }
+
+    .column {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+      flex: 1;
+      min-width: 58px;
+    }
+
+    .place-label {
+      font-size: 0.72rem;
+      color: #fef3c7;
+      font-weight: 700;
+      margin-bottom: 8px;
+      white-space: nowrap;
+      text-align: center;
+    }
+
+    .rod-area {
+      position: relative;
+      width: 58px;
+      height: 270px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .rod-line {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 7px;
+      background: linear-gradient(90deg, #b89574, #e6ccb2, #b89574);
+      border-radius: 4px;
+      z-index: 1;
+    }
+
+    .beam {
+      position: absolute;
+      top: 76px;
+      left: -8px;
+      right: -8px;
+      height: 14px;
+      background: linear-gradient(180deg, #5c3415, #3a1f0b);
+      z-index: 2;
+      box-shadow: 0 3px 6px rgba(0,0,0,0.4);
+    }
+
+    .beam-dot {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 7px;
+      height: 7px;
+      background: #fef3c7;
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+    }
+
+    .bead {
+      position: absolute;
+      width: 52px;
+      height: 30px;
+      border-radius: 50% / 60%;
+      background: radial-gradient(circle at 35% 30%, #60a5fa, var(--bead-inactive) 60%, var(--bead-inactive-dark));
+      box-shadow: 0 4px 6px rgba(0, 0, 0, 0.35), inset 0 -2px 4px rgba(0,0,0,0.2);
+      cursor: pointer;
+      z-index: 3;
+      transition: top 0.18s cubic-bezier(0.25, 0.8, 0.25, 1), background 0.18s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .bead.active {
+      background: radial-gradient(circle at 35% 30%, #fdba74, var(--bead-active) 60%, var(--bead-active-dark));
+    }
+
+    .col-digit {
+      margin-top: 10px;
+      background: rgba(255, 255, 255, 0.14);
+      color: #fff;
+      font-size: 1.05rem;
+      font-weight: 800;
+      width: 30px;
+      height: 28px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .confetti {
+      position: fixed;
+      top: -10px;
+      font-size: 1.5rem;
+      pointer-events: none;
+      z-index: 999;
+      animation: fall 1.8s linear forwards;
+    }
+
+    @keyframes fall {
+      to {
+        transform: translateY(105vh) rotate(360deg);
+        opacity: 0;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .container {
+        padding: 16px 10px;
+      }
+      header h1 {
+        font-size: 1.35rem;
+      }
+      .bead {
+        width: 44px;
+        height: 26px;
+      }
+      .rod-area {
+        width: 48px;
+      }
+      .column {
+        min-width: 48px;
+      }
+    }
+
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+   <h1>مدرب الحساب الذهني Creative Mind Math</h1>.
+
+    
+    </header>
+
+    <div class="controls">
+      <button id="toggleColsBtn" class="btn-secondary">الأعمدة: 5 أعمدة</button>
+      <button id="toggleHideBtn" class="btn-secondary">إخفاء الرقم</button>
+      <button id="challengeBtn" class="btn-warning">وضع التحدي</button>
+      <select id="levelSelect" title="مستوى التحدي">
+        <option value="1">مستوى: آحاد</option>
+        <option value="2">مستوى: عشرات</option>
+        <option value="3">مستوى: مئات</option>
+        <option value="4">مستوى: آلاف</option>
+<option value="5">مستوى: عشرات الآلاف</option>
+      </select>
+      <button id="soundBtn" class="btn-secondary">الصوت: تشغيل 🔊</button>
+      <button id="resetBtn" class="btn-primary">تصفير المعداد</button>
+    </div>
+
+    <div class="display-bar">
+      <div class="value-box">
+        <span class="value-label">القيمة الحالية:</span>
+        <span id="totalValue" class="value-num">0</span>
+      </div>
+      <span id="modeHint" style="font-size: 0.88rem; color: #64748b;">
+        الخرزة العلوية = 5 | السفلية = 1
+      </span>
+    </div>
+<!-- شريط التبويبات: CM Math -->
+<div id="cmTabs" style="display:flex; flex-wrap:wrap; gap:6px; justify-content:center; margin:10px auto; max-width:680px;">
+  <button type="button" onclick="showTab('all')" style="padding:8px 12px; border:none; border-radius:8px; background:#0f172a; color:#fff; font-weight:700; cursor:pointer;">الكل</button>
+  <button type="button" onclick="showTab('abacus')" style="padding:8px 12px; border:none; border-radius:8px; background:#1d4ed8; color:#fff; font-weight:700; cursor:pointer;">المعداد</button>
+  <button type="button" onclick="showTab('speed')" style="padding:8px 12px; border:none; border-radius:8px; background:#0284c7; color:#fff; font-weight:700; cursor:pointer;">تحدي السرعة</button>
+  <button type="button" onclick="showTab('read')" style="padding:8px 12px; border:none; border-radius:8px; background:#4338ca; color:#fff; font-weight:700; cursor:pointer;">القراءة</button>
+  <button type="button" onclick="showTab('count')" style="padding:8px 12px; border:none; border-radius:8px; background:#059669; color:#fff; font-weight:700; cursor:pointer;">عدّ العناصر</button>
+</div>
+    <div id="challengePanel" class="challenge-panel">
+      <div class="challenge-top">
+        <span>مثّل الرقم التالي على المعداد:</span>
+        <span id="targetNumber" class="target-num">0</span>
+        <span id="scoreBadge" class="score-badge">النقاط: 0</span>
+        <button id="checkBtn" class="btn-success">تحقق من الإجابة</button>
+        <button id="newTargetBtn" class="btn-secondary">رقم جديد</button>
+      </div>
+      <div id="feedback" class="feedback"></div>
+    </div> 
+    <div id="speedChallengeBox" style="margin:12px auto; max-width:520px; padding:10px 14px; border-radius:12px; background:#f8fafc; border:1px solid #cbd5e1; display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+  <div>
+    <strong style="font-size:14px;">⏱️ تحدي السرعة:</strong>
+    <span id="timerDisplay" style="font-weight:700; color:#2563eb; margin-right:6px;">60 ثانية</span>
+    <span style="font-size:13px; color:#475569; margin-right:10px;">| المحلولة: <strong id="speedSolvedCount">0</strong></span>
+  </div>
+  <button id="startSpeedBtn" type="button" style="padding:7px 14px; border:none; border-radius:8px; background:#2563eb; color:#fff; font-weight:700; cursor:pointer;">
+    ابدأ التحدي
+  </button>
+</div><div id="readModeBox" style="margin:12px auto; max-width:520px; padding:12px 14px; border-radius:12px; background:#eff6ff; border:1px solid #93c5fd;">
+  <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+    <strong style="font-size:14px; color:#1e3a8a;">👁️ وضع القراءة: اقرأ الرقم واكتبه</strong>
+    <button id="toggleReadModeBtn" type="button" style="padding:6px 12px; border:none; border-radius:8px; background:#1d4ed8; color:#fff; font-weight:700; cursor:pointer;">
+      تفعيل وضع القراءة
+    </button>
+  </div>
+  <div id="readModeControls" style="display:none; gap:8px; align-items:center; flex-wrap:wrap;">
+    <input id="readAnswerInput" type="number" placeholder="اكتب الرقم هنا..." style="flex:1; min-width:140px; padding:8px 10px; border:1px solid #94a3b8; border-radius:8px; font-size:15px;">
+    <button id="checkReadBtn" type="button" style="padding:8px 14px; border:none; border-radius:8px; background:#16a34a; color:#fff; font-weight:700; cursor:pointer;">
+      تحقق
+    </button>
+    <button id="nextReadBtn" type="button" style="padding:8px 12px; border:none; border-radius:8px; background:#e2e8f0; color:#0f172a; font-weight:700; cursor:pointer;">
+      رقم جديد
+    </button>
+    <div id="readFeedback" style="width:100%; font-size:13px; font-weight:700; margin-top:4px;"></div>
+  </div>
+</div>
+<div id="flashSettingsBar"style="display:none !important;   gap:8px; flex-wrap:wrap; align-items:center; margin:12px 0; padding:12px; border-radius:12px; background:#0f172a; color:#fff;">
+  <label style="font-size:13px;">
+    الأسئلة:
+    <select id="questionCountSelect" style="padding:6px 8px; border-radius:8px; color:#0f172a;">
+      <option value="10">10</option>
+      <option value="15" selected>15</option>
+      <option value="20">20</option>
+    </select>
+  </label>
+
+  <label style="font-size:13px;">
+    السرعة:
+    <select id="flashSpeedSelect" style="padding:6px 8px; border-radius:8px; color:#0f172a;">
+      <option value="1200">بطيء</option>
+      <option value="700" selected>متوسط</option>
+      <option value="350">سريع</option>
+    </select>
+  </label>
+
+  <button id="restartFlashRound" type="button" style="display:none;">
+    بدء جولة جديدة
+  </button>
+
+  <span id="scoreCounter" style="font-size:13px; font-weight:bold; margin-inline-start:auto;">0 / 15</span>
+</div>
+    <div class="abacus-wrapper">
+      <div id="abacusFrame" class="abacus-frame"></div>
+    </div>
+  </div>
+
+  <script>
+    const placeNames = [
+      'آحاد',
+      'عشرات',
+      'مئات',
+      'آلاف',
+      'عشرات الآلاف',
+      'مئات الآلاف',
+      'ملايين'
+    ];
+
+    let numCols = 5;
+    let hideValue = false;
+    let soundOn = true;
+    let challengeMode = false;
+    let targetVal = 0;
+    let score = 0;
+
+    // لكل عمود: upper (0 أو 1)، lower (0 إلى 4)
+    let state = [];
+
+    // Audio Context لصوت نقرة الخرزة
+    let audioCtx = null;
+    function playClickSound() {
+      if (!soundOn) return;
+      try {
+        if (!audioCtx) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(520, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(180, audioCtx.currentTime + 0.045);
+        gain.gain.setValueAtTime(0.18, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.05);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.055);
+      } catch (e) {}
+    }
+
+    function playWinSound() {
+      if (!soundOn) return;
+      try {
+        if (!audioCtx) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((freq, i) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          const t = audioCtx.currentTime + i * 0.09;
+          osc.frequency.setValueAtTime(freq, t);
+          gain.gain.setValueAtTime(0.15, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(t);
+          osc.stop(t + 0.26);
+        });
+      } catch (e) {}
+    }
+
+    function spawnConfetti() {
+      const emojis = ['⭐', '🎉', '✨', '🌟', '👏'];
+      for (let i = 0; i < 18; i++) {
+        const el = document.createElement('div');
+        el.className = 'confetti';
+        el.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+        el.style.left = Math.random() * 100 + 'vw';
+        el.style.animationDuration = (1.2 + Math.random() * 1.1) + 's';
+        document.body.appendChild(el);
+        setTimeout(() => el.remove(), 2500);
+      }
+    }
+
+    function initState() {
+      state = Array.from({ length: numCols }, () => ({ upper: 0, lower: 0 }));
+    }
+
+    function getTotalValue() {
+      let total = 0;
+      for (let i = 0; i < numCols; i++) {
+        const digit = state[i].upper * 5 + state[i].lower;
+        const power = numCols - 1 - i;
+        total += digit * Math.pow(10, power);
+      }
+      return total;
+    }
+
+    function renderAbacus() {
+      const frame = document.getElementById('abacusFrame');
+      frame.innerHTML = '';
+
+      for (let colIdx = 0; colIdx < numCols; colIdx++) {
+        const power = numCols - 1 - colIdx;
+        const col = document.createElement('div');
+        col.className = 'column';
+
+        const label = document.createElement('div');
+        label.className = 'place-label';
+        label.textContent = placeNames[power] || '';
+        col.appendChild(label);
+
+        const rodArea = document.createElement('div');
+        rodArea.className = 'rod-area';
+
+        const rodLine = document.createElement('div');
+        rodLine.className = 'rod-line';
+        rodArea.appendChild(rodLine);
+
+        const beam = document.createElement('div');
+        beam.className = 'beam';
+        if (power === 0 || power === 3 || power === 6) {
+          const dot = document.createElement('div');
+          dot.className = 'beam-dot';
+          beam.appendChild(dot);
+        }
+        rodArea.appendChild(beam);
+
+        // الخرزة العلوية (قيمتها 5)
+        const upperBead = document.createElement('div');
+        upperBead.className = 'bead' + (state[colIdx].upper ? ' active' : '');
+        upperBead.style.top = state[colIdx].upper ? '43px' : '6px';
+        upperBead.addEventListener('click', () => {
+          state[colIdx].upper = state[colIdx].upper ? 0 : 1;
+          playClickSound();
+          updateUI();
+        });
+        rodArea.appendChild(upperBead);
+
+        // الخرزات السفلية (4 خرزات، قيمة كل منها 1)
+        for (let b = 0; b < 4; b++) {
+          const isActive = b < state[colIdx].lower;
+          const lowerBead = document.createElement('div');
+          lowerBead.className = 'bead' + (isActive ? ' active' : '');
+          // إذا كانت مفعّلة تلتصق بالعارضة الوسطى، وإلا تستقر بالأسفل
+          const activeTop = 94 + b * 33;
+          const inactiveTop = 132 + b * 33;
+          lowerBead.style.top = (isActive ? activeTop : inactiveTop) + 'px';
+
+          lowerBead.addEventListener('click', () => {
+            if (isActive) {
+              // عند النقر على خرزة مفعّلة، تنزل هي وما تحتها
+              state[colIdx].lower = b;
+            } else {
+              // عند النقر على خرزة غير مفعّلة، تصعد هي وما فوقها
+              state[colIdx].lower = b + 1;
+            }
+            playClickSound();
+            updateUI();
+          });
+          rodArea.appendChild(lowerBead);
+        }
+
+        col.appendChild(rodArea);
+
+        const colDigit = document.createElement('div');
+        colDigit.className = 'col-digit';
+        colDigit.textContent = hideValue ? '?' : (state[colIdx].upper * 5 + state[colIdx].lower);
+        col.appendChild(colDigit);
+
+        frame.appendChild(col);
+      }
+
+      const totalEl = document.getElementById('totalValue');
+      totalEl.textContent = hideValue ? '•••' : getTotalValue().toLocaleString('en-US');
+    }
+
+    function updateUI() {
+      renderAbacus();
+    }
+
+    function generateTarget() {
+      const level = parseInt(document.getElementById('levelSelect').value, 10);
+      let min = 1, max = 9;
+      if (level === 2) { min = 10; max = 99; }
+      if (level === 3) { min = 100; max = 999; }
+      if (level === 4) { min = 1000; max = 9999; }
+if (level === 5) { min = 10000; max = 99999; }
+      targetVal = Math.floor(Math.random() * (max - min + 1)) + min;
+      document.getElementById('targetNumber').textContent = targetVal;
+      document.getElementById('feedback').textContent = '';
+    }
+
+    // الأحداث
+    document.getElementById('toggleColsBtn').addEventListener('click', (e) => {
+      numCols = numCols === 5 ? 7 : 5;
+      e.target.textContent = `الأعمدة: ${numCols} أعمدة`;
+      initState();
+      updateUI();
+    });
+
+    document.getElementById('toggleHideBtn').addEventListener('click', (e) => {
+      hideValue = !hideValue;
+      e.target.textContent = hideValue ? 'إظهار الرقم' : 'إخفاء الرقم';
+      e.target.classList.toggle('btn-active', hideValue);
+      updateUI();
+    });
+
+    document.getElementById('soundBtn').addEventListener('click', (e) => {
+      soundOn = !soundOn;
+      e.target.textContent = soundOn ? 'الصوت: تشغيل 🔊' : 'الصوت: كتم 🔇';
+    });
+
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      initState();
+      playClickSound();
+      updateUI();
+    });
+
+    document.getElementById('challengeBtn').addEventListener('click', (e) => {
+      challengeMode = !challengeMode;
+      document.getElementById('challengePanel').classList.toggle('active', challengeMode);
+      e.target.classList.toggle('btn-active', challengeMode);
+      if (challengeMode) {
+        initState();
+        generateTarget();
+        updateUI();
+      }
+    });
+
+    document.getElementById('levelSelect').addEventListener('change', () => {
+      if (challengeMode) generateTarget();
+    });
+
+    document.getElementById('newTargetBtn').addEventListener('click', () => {
+      initState();
+      generateTarget();
+      updateUI();
+    });
+
+    document.getElementById('checkBtn').addEventListener('click', () => {
+      const current = getTotalValue();
+      const fb = document.getElementById('feedback');
+      if (current === targetVal) {
+        score += 10;
+        document.getElementById('scoreBadge').textContent = `النقاط: ${score}`;
+        fb.style.color = '#16a34a';
+        fb.textContent = 'أحسنت! إجابة صحيحة 🎉 (+10 نقاط)';
+        playWinSound();
+        spawnConfetti();
+        setTimeout(() => {
+          initState();
+          generateTarget();
+          updateUI();
+        }, 1400);
+      } else {
+        fb.style.color = '#dc2626';
+        fb.textContent = `حاول مرة أخرى! الرقم الحالي هو ${current}`;
+      }
+    });
+
+    initState();
+    renderAbacus();
+    let speedTimer = null;
+let timeLeft = 60;
+let speedSolved = 0;
+let isSpeedMode = false;
+
+const timerDisplayEl = document.getElementById('timerDisplay');
+const speedSolvedEl = document.getElementById('speedSolvedCount');
+const startSpeedBtn = document.getElementById('startSpeedBtn');
+
+function updateSpeedUI() {
+  if (timerDisplayEl) timerDisplayEl.textContent = timeLeft + ' ثانية';
+  if (speedSolvedEl) speedSolvedEl.textContent = speedSolved;
+}
+
+function stopSpeedChallenge(finished = false) {
+  clearInterval(speedTimer);
+  speedTimer = null;
+  isSpeedMode = false;
+  if (startSpeedBtn) startSpeedBtn.textContent = 'ابدأ التحدي';
+  if (finished && typeof fb !== 'undefined' && fb) {
+    fb.style.color = '#2563eb';
+    fb.textContent = 'انتهى التحدي! عدد الإجابات الصحيحة: ' + speedSolved;
+  }
+}
+
+if (startSpeedBtn) {
+  startSpeedBtn.addEventListener('click', () => {
+    if (isSpeedMode) {
+      stopSpeedChallenge(false);
+      return;
+    }
+    timeLeft = 60;
+    speedSolved = 0;
+    isSpeedMode = true;
+    startSpeedBtn.textContent = 'إيقاف';
+    updateSpeedUI();
+    if (typeof initState === 'function') initState();
+    if (typeof generateTarget === 'function') generateTarget();
+    if (typeof updateUI === 'function') updateUI();
+
+    clearInterval(speedTimer);
+    speedTimer = setInterval(() => {
+      timeLeft -= 1;
+      updateSpeedUI();
+      if (timeLeft <= 0) {
+        stopSpeedChallenge(true);
+      }
+    }, 1000);
+  });let isReadMode = false;
+let readTargetNumber = 0;
+let readAttempts = 0;
+
+const toggleReadModeBtn = document.getElementById('toggleReadModeBtn');
+const readModeControls = document.getElementById('readModeControls');
+const readAnswerInput = document.getElementById('readAnswerInput');
+const checkReadBtn = document.getElementById('checkReadBtn');
+const nextReadBtn = document.getElementById('nextReadBtn');
+const readFeedback = document.getElementById('readFeedback');
+
+function setBeadsForNumber(num) {
+  if (typeof initState === 'function') initState();
+  const str = String(num).padStart(numCols, '0');
+  for (let i = 0; i < numCols; i++) {
+    const d = parseInt(str[i], 10) || 0;
+    state[i].upper = d >= 5 ? 1 : 0;
+    state[i].lower = d >= 5 ? d - 5 : d;
+  }
+  if (typeof renderAbacus === 'function') renderAbacus();
+}
+
+function generateReadQuestion() {
+  readAttempts = 0;
+  const maxVal = Math.min(999, Math.pow(10, Math.min(numCols, 3)) - 1);
+  readTargetNumber = Math.floor(Math.random() * maxVal) + 1;
+  setBeadsForNumber(readTargetNumber);
+  if (readAnswerInput) {
+    readAnswerInput.value = '';
+    readAnswerInput.focus();
+  }
+  if (readFeedback) {
+    readFeedback.style.color = '#334155';
+    readFeedback.textContent = 'انظر إلى الخرزات ثم اكتب القيمة الصحيحة في الخانة.';
+  }
+}
+
+if (toggleReadModeBtn) {
+  toggleReadModeBtn.addEventListener('click', () => {
+    isReadMode = !isReadMode;
+    if (readModeControls) {
+      readModeControls.style.display = isReadMode ? 'flex' : 'none';
+    }
+toggleReadModeBtn.textContent = isReadMode ? "إغلاق وضع القراءة" : "تفعيل وضع القراءة"
+    if (isReadMode) {
+      generateReadQuestion();
+    } else if (typeof initState === 'function') {
+      initState();
+      if (typeof renderAbacus === 'function') renderAbacus();
+      if (typeof updateUI === 'function') updateUI();
+    }
+  });
+}
+
+if (checkReadBtn) {
+  checkReadBtn.addEventListener('click', () => {
+    if (!isReadMode || !readAnswerInput) return;
+    const val = parseInt(readAnswerInput.value, 10);
+    if (isNaN(val)) {
+      if (readFeedback) {
+        readFeedback.style.color = '#d97706';
+        readFeedback.textContent = 'اكتب رقماً أولاً ثم اضغط تحقق.';
+      }
+      return;
+    }
+    readAttempts += 1;
+    if (val === readTargetNumber) {
+      const earned = readAttempts === 1 ? 15 : 10;
+      if (typeof score !== 'undefined') score += earned;
+      if (typeof isSpeedMode !== 'undefined' && isSpeedMode && typeof speedSolved !== 'undefined') {
+        speedSolved += 1;
+        if (typeof updateSpeedUI === 'function') updateSpeedUI();
+      }
+      const badge = document.getElementById('scoreBadge');
+      if (badge && typeof score !== 'undefined') badge.textContent = score;
+      if (typeof playWinSound === 'function') playWinSound();
+      if (typeof spawnConfetti === 'function') spawnConfetti();
+      if (readFeedback) {
+        readFeedback.style.color = '#16a34a';
+        readFeedback.textContent = 'أحسنت! إجابة صحيحة (+' + earned + ' نقاط)';
+      }
+      setTimeout(() => {
+        if (isReadMode) generateReadQuestion();
+      }, 1200);
+    } else {
+      if (readFeedback) {
+        readFeedback.style.color = '#dc2626';
+        readFeedback.textContent = 'ليست بعد! تلميح: الخرزة العلوية = 5 والسفلية = 1، حاول مرة أخرى.';
+      }
+    }
+  });
+}
+
+if (nextReadBtn) {
+  nextReadBtn.addEventListener('click', () => {
+    if (isReadMode) generateReadQuestion();
+  });
+}
+}
+  </script>
+<div style="text-align:center; margin:16px 0 12px; font-size:13px; font-weight:700; color:#475569; opacity:0.65; pointer-events:none; user-select:none;">
+  Creative Mind  Math — الحساب الذهني الإبداعي | أ/ آية يوسف
+</div>
+<script>
+(function () {
+  const timerBox = Array.from(document.querySelectorAll('div, p, span')).find(el =>
+    el.textContent && el.textContent.includes('تحدي السرعة') && el.textContent.includes('المحلولة')
+  );
+  if (!timerBox) return;
+
+  let summaryEl = document.getElementById('challengeSummaryNote');
+  if (!summaryEl) {
+    summaryEl = document.createElement('div');
+    summaryEl.id = 'challengeSummaryNote';
+    summaryEl.style.cssText = 'margin-top:6px; font-weight:bold; font-size:14px;';
+    timerBox.appendChild(summaryEl);
+  }
+
+  function refreshNote() {
+    const raw = timerBox.textContent || '';
+    const secMatch = raw.match(/(\d+)\s*ثانية/);
+    const solvedMatch = raw.match(/المحلولة\s*:\s*(\d+)/);
+    const sec = secMatch ? parseInt(secMatch[1], 10) : 60;
+    const solved = solvedMatch ? parseInt(solvedMatch[1], 10) : 0;
+
+    summaryEl.textContent = sec === 0 ? `خلال 60 ثانية: ${solved} إجابة صحيحة` : '';
+  }
+
+  new MutationObserver(refreshNote).observe(timerBox, {
+    childList: true,
+    subtree: true,
+    characterData: true
+  });
+})();
+</script>
+  <script>
+(function () {
+  if (document.getElementById('cmWatermarkLayer')) return;
+
+  const wm = document.createElement('div');
+  wm.id = 'cmWatermarkLayer';
+  wm.style.cssText = `
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    pointer-events: none;
+    overflow: hidden;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-around;
+    align-content: space-around;
+    gap: 48px 32px;
+    padding: 20px;
+  `;
+  
+  const text = 'Creative Mind Math (CM Math) - أ/ آية يوسف';
+  for (let i = 0; i < 18; i++) {
+    const item = document.createElement('span');
+    item.textContent = text;
+    item.style.cssText = `
+      transform: rotate(-28deg);
+      font-size: 16px;
+      font-weight: bold;
+      color: rgba(30, 41, 59, 0.08);
+      white-space: nowrap;
+      user-select: none;
+      -webkit-user-select: none;
+    `;
+    wm.appendChild(item);
+  }
+
+  document.body.appendChild(wm);
+})();
+</script>
+  <div id="cmFlashcardsBox" style="max-width:680px;margin:16px auto;padding:16px;border:1px solid #cbd5e1;border-radius:14px;background:#fff;font-family:inherit;text-align:center;">
+  <div style="font-weight:700;font-size:17px;margin-bottom:10px;">بطاقات السرعة (CM Math)</div>
+
+  <div id="cmCardDisplay" style="font-size:48px;font-weight:800;padding:22px 12px;margin:10px 0;border-radius:12px;background:#f8fafc;color:#0f172a;letter-spacing:2px;">
+    —
+  </div>
+
+  <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;">
+    <select id="cmCardRange" style="padding:8px 10px;border-radius:8px;border:1px solid #cbd5e1;">
+      <option value="9">1 – 9 (آحاد)</option>
+      <option value="65" selected>1 – 65 (بطاقات الكورس)</option>
+      <option value="999">1 – 999 (مئات)</option>
+    </select>
+
+    <select id="cmCardSpeed" style="padding:8px 10px;border-radius:8px;border:1px solid #cbd5e1;">
+      <option value="2500">بطيء (2.5ث)</option>
+      <option value="1500" selected>متوسط (1.5ث)</option>
+      <option value="800">سريع (0.8ث)</option>
+    </select>
+
+    <button id="cmCardNext" type="button" style="padding:9px 14px;border:0;border-radius:8px;background:#2563eb;color:#fff;font-weight:700;cursor:pointer;">بطاقة جديدة</button>
+    <button id="cmCardAuto" type="button" style="padding:9px 14px;border:0;border-radius:8px;background:#0f172a;color:#fff;font-weight:700;cursor:pointer;">تشغيل تلقائي</button>
+    <button id="cmCardHide" type="button" style="padding:9px 14px;border:0;border-radius:8px;background:#e2e8f0;color:#0f172a;font-weight:700;cursor:pointer;">إخفاء</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  const display = document.getElementById('cmCardDisplay');
+  const rangeEl = document.getElementById('cmCardRange');
+  const speedEl = document.getElementById('cmCardSpeed');
+  const nextBtn = document.getElementById('cmCardNext');
+  const autoBtn = document.getElementById('cmCardAuto');
+  const hideBtn = document.getElementById('cmCardHide');
+  if (!display || !nextBtn) return;
+
+  let autoTimer = null;
+  let hidden = false;
+  let currentValue = '—';
+
+  function renderValue() {
+    display.textContent = hidden ? '•••' : currentValue;
+  }
+
+  function nextCard() {
+    const max = parseInt(rangeEl.value, 10) || 65;
+    currentValue = String(Math.floor(Math.random() * max) + 1);
+    renderValue();
+  }
+
+  function stopAuto() {
+    if (autoTimer) {
+      clearInterval(autoTimer);
+      autoTimer = null;
+      autoBtn.textContent = 'تشغيل تلقائي';
+    }
+  }
+
+  nextBtn.addEventListener('click', nextCard);
+
+  autoBtn.addEventListener('click', () => {
+    if (autoTimer) {
+      stopAuto();
+      return;
+    }
+    nextCard();
+    const ms = parseInt(speedEl.value, 10) || 1500;
+    autoTimer = setInterval(nextCard, ms);
+    autoBtn.textContent = 'إيقاف';
+  });
+
+  hideBtn.addEventListener('click', () => {
+    hidden = !hidden;
+    hideBtn.textContent = hidden ? 'إظهار' : 'إخفاء';
+    renderValue();
+  });
+
+  speedEl.addEventListener('change', () => {
+    if (autoTimer) {
+      stopAuto();
+      autoBtn.click();
+    }
+  });
+})();
+</script>
+  <div id="cmCountBox" style="max-width:680px;margin:16px auto;padding:16px;border:1px solid #cbd5e1;border-radius:14px;background:#fff;font-family:inherit;text-align:center;">
+  <div style="font-weight:700;font-size:17px;margin-bottom:10px;">عدّ العناصر (CM Math)</div>
+
+  <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:12px;">
+    <select id="cmCountType" style="padding:8px 10px;border-radius:8px;border:1px solid #cbd5e1;">
+      <option value="all">منوّع</option>
+      <option value="✏️">أقلام ✏️</option>
+      <option value="🌳">أشجار 🌳</option>
+      <option value="⭐">نجوم ⭐</option>
+      <option value="🍎">تفاح 🍎</option>
+    </select>
+
+    <select id="cmCountMax" style="padding:8px 10px;border-radius:8px;border:1px solid #cbd5e1;">
+  <option value="5">حتى 5</option>
+  <option value="10">حتى 10</option>
+  <option value="15">حتى 15</option>
+  <option value="25" selected>حتى 25</option>
+  <option value="50">حتى 50</option>
+  <option value="100">حتى 100</option>
+</select>
+  
+
+    <button id="cmCountNew" type="button" style="padding:8px 14px;border:0;border-radius:8px;background:#2563eb;color:#fff;font-weight:700;cursor:pointer;">تمرين جديد</button>
+  </div>
+
+  <div id="cmCountGrid" style="font-size:28px;line-height:1.8;padding:16px;border-radius:12px;background:#f8fafc;margin-bottom:12px;min-height:70px;">
+    —
+  </div>
+
+  <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;">
+    <input id="cmCountInput" type="number" min="1" placeholder="العدد" style="width:110px;padding:8px 10px;border-radius:8px;border:1px solid #cbd5e1;text-align:center;">
+    <button id="cmCountCheck" type="button" style="padding:8px 14px;border:0;border-radius:8px;background:#16a34a;color:#fff;font-weight:700;cursor:pointer;">تحقق</button>
+    <span id="cmCountResult" style="font-weight:700;font-size:14px;"></span>
+  </div>
+</div>
+
+<script>
+(function () {
+  const typeEl = document.getElementById('cmCountType');
+  const maxEl = document.getElementById('cmCountMax');
+  const newBtn = document.getElementById('cmCountNew');
+  const gridEl = document.getElementById('cmCountGrid');
+  const inputEl = document.getElementById('cmCountInput');
+  const checkBtn = document.getElementById('cmCountCheck');
+  const resultEl = document.getElementById('cmCountResult');
+  if (!newBtn || !checkBtn) return;
+
+  let targetCount = null;
+  const pool = ['✏️', '🌳', '⭐', '🍎'];
+
+  function generateCount() {
+    const max = parseInt(maxEl.value, 10) || 10;
+    targetCount = Math.floor(Math.random() * max) + 1;
+    const chosen = typeEl.value;
+    const list = [];
+
+    for (let i = 0; i < targetCount; i++) {
+      const icon = chosen === 'all' ? pool[Math.floor(Math.random() * pool.length)] : chosen;
+      list.push(icon);
+    }
+
+    if (targetCount > 50) { gridEl.style.fontSize = '18px'; }
+    else if (targetCount > 25) { gridEl.style.fontSize = '21px'; }
+    else { gridEl.style.fontSize = '28px'; }
+    gridEl.textContent = list.join('  ');
+    inputEl.value = '';
+    resultEl.textContent = '';
+  }
+
+  newBtn.addEventListener('click', generateCount);
+
+  checkBtn.addEventListener('click', () => {
+    if (targetCount === null) return;
+    const ans = parseInt(inputEl.value, 10);
+    if (ans === targetCount) {
+      resultEl.style.color = '#16a34a';
+      resultEl.textContent = 'ممتاز! صحيح ✓';
+    } else {
+      resultEl.style.color = '#dc2626';
+      resultEl.textContent = `العدد الصحيح: ${targetCount}`;
+    }
+  });
+})();
+</script>
+  <script>
+function showTab(tab = 'all') {
+  const ids = ['challengePanel', 'speedChallengeBox', 'readModeBox', 'cmCountBox'];
+  const abacus = document.querySelector('.abacus-wrapper');
+
+  const setVis = (el, show) => {
+    if (!el) return;
+    if (show) el.style.removeProperty('display');
+    else el.style.setProperty('display', 'none', 'important');
+  };
+
+  ids.forEach(id => setVis(document.getElementById(id), false));
+  setVis(abacus, false);
+
+  if (tab === 'all') {
+    ids.forEach(id => setVis(document.getElementById(id), true));
+    setVis(abacus, true);
+  } else if (tab === 'abacus') {
+    setVis(document.getElementById('challengePanel'), true);
+    setVis(abacus, true);
+  } else if (tab === 'speed') {
+    setVis(document.getElementById('speedChallengeBox'), true);
+    setVis(abacus, true);
+  } else if (tab === 'read') {
+    setVis(document.getElementById('readModeBox'), true);
+  } else if (tab === 'count') {
+    setVis(document.getElementById('cmCountBox'), true);
+  }
+}
+        function startFlashRound(count, delayMs) {
+      const counterEl = document.getElementById("scoreCounter");
+      if (counterEl) {
+        counterEl.setAttribute("dir", "ltr");
+        counterEl.textContent = `0 / ${count}`;
+      }
+
+      // تشغيل تحدي السرعة الموجود في ملفكِ لو متاح
+      const speedBtn = document.getElementById("startSpeedBtn");
+      if (speedBtn) {
+        speedBtn.click();
+      }
+    }
+
+    document.getElementById("restartFlashRound")?.addEventListener("click", () => {
+      const count = Number(document.getElementById("questionCountSelect").value);
+      const delayMs = Number(document.getElementById("flashSpeedSelect").value);
+      startFlashRound(count, delayMs);
+    });
+</script>
+<div id="cmWelcomeCover" style="position:fixed;inset:0;z-index:99999;background:linear-gradient(135deg,#0f172a 0%,#1d4ed8 55%,#0284c7 100%);color:#ffffff;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;direction:rtl;font-family:system-ui,-apple-system,sans-serif;">
+  <div style="max-width:440px;width:100%;background:rgba(255,255,255,0.12);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,0.22);border-radius:24px;padding:28px 22px;box-shadow:0 20px 50px rgba(0,0,0,0.28);">
+  <div style="font-size: 56px; margin-bottom: 10px;">🧮</div>  <div style="font-size:13px;opacity:0.9;margin-bottom:8px;">Creative Mind Math (CM Math)</div>
+    <h1 style="margin:0 0 10px;font-size:26px;font-weight:800;">مدرب الحساب الذهني</h1>
+    <p style="margin:0 0 22px;font-size:14px;line-height:1.7;opacity:0.95;">
+       إعداد: أ/ آية يوسف<br>
+      
+    </p>
+    <button id="cmStartBtn" type="button" style="width:100%;padding:14px 20px;font-size:17px;font-weight:700;color:#0f172a;background:#fde047;border:none;border-radius:14px;cursor:pointer;">
+      ابدأ الآن
+    </button>
+  </div>
+</div>
+
+<script>
+  (function () {
+    const cover = document.getElementById('cmWelcomeCover');
+    const startBtn = document.getElementById('cmStartBtn');
+    if (cover && startBtn) {
+      startBtn.addEventListener('click', function () {
+        cover.style.display = 'none';
+      });
+    }
+  })();
+</script>
+  <footer style="text-align:center; padding:16px 10px; opacity:0.85; font-size:14px;">
+  Created by Aya Yousef Edlibi — Creative Mind Math (CM Math)
+</footer>
+</body>
+</html>
