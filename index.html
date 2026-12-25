@@ -945,6 +945,13 @@ if (nextReadBtn) {
   document.body.appendChild(wm);
 })();
 </script>
+  <div id="cm-tabs" style="display:flex;gap:8px;justify-content:center;margin:14px auto;flex-wrap:wrap;max-width:680px;">
+  <button type="button" onclick="cmShowTab('abacus')" style="padding:10px 14px;border-radius:10px;border:1px solid #cbd5e1;cursor:pointer;">المعداد</button>
+  <button type="button" onclick="cmShowTab('flash')" style="padding:10px 14px;border-radius:10px;border:1px solid #cbd5e1;cursor:pointer;">بطاقات السرعة</button>
+  <button type="button" onclick="cmShowTab('count')" style="padding:10px 14px;border-radius:10px;border:1px solid #cbd5e1;cursor:pointer;">عدّ العناصر</button>
+    <button type="button" onclick="cmShowTab('challenge')" style="padding:10px 14px;border-radius:10px;border:1px solid #cbd5e1;cursor:pointer;">تحدّي 30ث</button>
+
+  </div>
   <div id="cmFlashcardsBox" style="max-width:680px;margin:16px auto;padding:16px;border:1px solid #cbd5e1;border-radius:14px;background:#fff;font-family:inherit;text-align:center;">
   <div style="font-weight:700;font-size:17px;margin-bottom:10px;">بطاقات السرعة (CM Math)</div>
 
@@ -1190,6 +1197,342 @@ function showTab(tab = 'all') {
 </script>
   <footer style="text-align:center; padding:16px 10px; opacity:0.85; font-size:14px;">
   Created by Aya Yousef Edlibi — Creative Mind Math (CM Math)
+    
 </footer>
+  <script>
+(function () {
+  function mountNextNumberGame() {
+    const tabsBar = document.getElementById('cm-tabs');
+    if (!tabsBar || document.getElementById('cmNextTabBtn')) return;
+
+    const tabBtn = document.createElement('button');
+    tabBtn.id = 'cmNextTabBtn';
+    tabBtn.type = 'button';
+    tabBtn.textContent = 'العدد التالي';
+    tabBtn.style.cssText = 'padding:10px 14px;border-radius:10px;border:1px solid #cbd5e1;cursor:pointer;background:#fff;color:#0f172a;';
+    tabsBar.appendChild(tabBtn);
+
+    const box = document.createElement('div');
+    box.id = 'cmNextBox';
+    box.style.cssText = 'display:none;max-width:680px;margin:16px auto;padding:18px;border:1px solid #e2e8f0;border-radius:16px;background:#fff;text-align:center;box-shadow:0 4px 14px rgba(15,23,42,0.06);';
+    box.innerHTML = `
+      <div style="font-weight:700;font-size:18px;margin-bottom:10px;">العدد التالي حتى 100</div>
+      <div style="display:flex;justify-content:center;gap:16px;margin-bottom:14px;font-weight:700;">
+        <div>الوقت: <span id="cmNextTime" style="color:#dc2626;">30</span>ث</div>
+        <div>النقاط: <span id="cmNextScore" style="color:#16a34a;">0</span></div>
+      </div>
+      <div id="cmNextNum" style="font-size:48px;font-weight:800;padding:16px;margin:10px 0;background:#f8fafc;border-radius:12px;">اضغط ابدأ</div>
+      <div id="cmNextChoices" style="display:grid;grid-template-columns:repeat(2,minmax(90px,1fr));gap:10px;max-width:320px;margin:12px auto;"></div>
+      <button type="button" id="cmNextStart" style="padding:10px 18px;border:0;border-radius:10px;background:#0f766e;color:#fff;font-weight:700;cursor:pointer;">ابدأ</button>
+      <div id="cmNextNote" style="margin-top:10px;font-weight:700;min-height:24px;color:#0f172a;"></div>
+    `;
+
+    const footer = document.querySelector('footer');
+    if (footer) footer.before(box); else tabsBar.after(box);
+
+    let timer = null, timeLeft = 30, score = 0, current = 0, running = false;
+    const numEl = box.querySelector('#cmNextNum');
+    const choicesEl = box.querySelector('#cmNextChoices');
+    const timeEl = box.querySelector('#cmNextTime');
+    const scoreEl = box.querySelector('#cmNextScore');
+    const noteEl = box.querySelector('#cmNextNote');
+    const startBtn = box.querySelector('#cmNextStart');
+
+    function hideOthers() {
+      ['cmChallengeBox', 'cmFlashcardsBox', 'cmCountBox'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.style.display = 'none';
+      });
+      let prev = tabsBar.previousElementSibling;
+      while (prev) {
+        if (prev.tagName === 'DIV' && !prev.id?.includes('watermark')) prev.style.display = 'none';
+        prev = prev.previousElementSibling;
+      }
+    }
+
+    tabBtn.addEventListener('click', () => {
+      hideOthers();
+      box.style.display = 'block';
+      tabsBar.querySelectorAll('button').forEach(b => {
+        const active = b === tabBtn;
+        b.style.background = active ? '#0f766e' : '#fff';
+        b.style.color = active ? '#fff' : '#0f172a';
+        b.style.fontWeight = active ? '700' : '400';
+      });
+    });
+
+    tabsBar.querySelectorAll('button').forEach(b => {
+      if (b === tabBtn) return;
+      b.addEventListener('click', () => {
+        box.style.display = 'none';
+        clearInterval(timer);
+        running = false;
+      });
+    });
+
+    function makeRound() {
+      current = Math.floor(Math.random() * 99) + 1; // 1 إلى 99 فالتالي حتى 100
+      const target = current + 1;
+      numEl.textContent = current;
+
+      const set = new Set([target]);
+      while (set.size < 4) {
+        const offset = Math.floor(Math.random() * 5) + 1;
+        const cand = Math.min(100, Math.max(1, target + (Math.random() > 0.5 ? offset : -offset)));
+        if (cand !== target) set.add(cand);
+      }
+      const opts = Array.from(set).sort(() => Math.random() - 0.5);
+
+      choicesEl.innerHTML = '';
+      opts.forEach(val => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = val;
+        btn.style.cssText = 'padding:12px;font-size:20px;font-weight:800;border-radius:12px;border:1px solid #cbd5e1;background:#f8fafc;color:#0f172a;cursor:pointer;';
+        btn.onclick = () => {
+          if (!running) return;
+          if (val === target) {
+            score++;
+            scoreEl.textContent = score;
+            noteEl.style.color = '#16a34a';
+            noteEl.textContent = `بعد ${current} يأتي ${target}`;
+            makeRound();
+          } else {
+            noteEl.style.color = '#dc2626';
+            noteEl.textContent = 'جرّب عددًا آخر';
+          }
+        };
+        choicesEl.appendChild(btn);
+      });
+    }
+
+    startBtn.onclick = () => {
+      clearInterval(timer);
+      running = true;
+      timeLeft = 30;
+      score = 0;
+      timeEl.textContent = timeLeft;
+      scoreEl.textContent = score;
+      noteEl.textContent = '';
+      startBtn.textContent = 'إعادة';
+      makeRound();
+
+      timer = setInterval(() => {
+        timeLeft--;
+        timeEl.textContent = timeLeft;
+        if (timeLeft <= 0) {
+          clearInterval(timer);
+          running = false;
+          choicesEl.innerHTML = '';
+          numEl.textContent = 'انتهى الوقت!';
+          noteEl.style.color = '#0f766e';
+          noteEl.textContent = `أنهيت ${score} أعداد صحيحة`;
+        }
+      }, 1000);
+    };
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', mountNextNumberGame);
+  } else {
+    mountNextNumberGame();
+  }
+})();
+</script>
+  <script>
+(function () {
+  function mountChallenge() {
+    const tabsBar = document.getElementById('cm-tabs');
+    if (!tabsBar) return;
+
+    // تنظيف أي نسخة سابقة
+    ['cmChTabBtn', 'cmChallengeBox'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.remove();
+    });
+
+    // زر التبويب الرابع
+    const tabBtn = document.createElement('button');
+    tabBtn.id = 'cmChTabBtn';
+    tabBtn.type = 'button';
+    tabBtn.textContent = 'تحدّي 30ث';
+    tabBtn.style.cssText = 'padding:10px 14px;border-radius:10px;border:1px solid #cbd5e1;cursor:pointer;background:#fff;color:#0f172a;';
+  tabsBar.querySelectorAll('button').forEach(b => { if (b.id !== 'cmChTabBtn' && (b.textContent || '').includes('تحدّي 30ث')) b.remove(); });  tabsBar.appendChild(tabBtn);
+tabsBar.appendChild(tabBtn);
+    // صندوق التحدي بأزرار اختيارات (أسهل وأسرع على الموبايل)
+    const box = document.createElement('div');
+    box.id = 'cmChallengeBox';
+    box.style.cssText = 'display:none;max-width:680px;margin:16px auto;padding:18px;border:1px solid #e2e8f0;border-radius:16px;background:#fff;text-align:center;box-shadow:0 4px 14px rgba(15,23,42,0.06);';
+    box.innerHTML = `
+      <div style="font-weight:700;font-size:18px;margin-bottom:10px;">تحدّي الـ 30 ثانية (CM Math)</div>
+      <div style="display:flex;justify-content:center;gap:16px;margin-bottom:14px;font-weight:700;">
+        <div>الوقت: <span id="cmChTime" style="color:#dc2626;">30</span>ث</div>
+        <div>النقاط: <span id="cmChScore" style="color:#16a34a;">0</span></div>
+      </div>
+      <div id="cmChQ" style="font-size:42px;font-weight:800;padding:18px;margin:10px 0;background:#f8fafc;border-radius:12px;">اضغط ابدأ</div>
+      <div id="cmChChoices" style="display:grid;grid-template-columns:repeat(2,minmax(90px,1fr));gap:10px;max-width:320px;margin:12px auto;"></div>
+      <button type="button" id="cmChStart" style="padding:10px 18px;border:0;border-radius:10px;background:#1d4ed8;color:#fff;font-weight:700;cursor:pointer;">ابدأ (30ث)</button>
+      <div id="cmChMsg" style="margin-top:10px;font-weight:700;min-height:22px;"></div>
+    `;
+
+    const footer = document.querySelector('footer');
+    if (footer) footer.before(box); else tabsBar.after(box);
+
+    // إظهار وإخفاء التبويبات بأمان
+    function openChallenge() {
+      const flash = document.getElementById('cmFlashcardsBox');
+      const count = document.getElementById('cmCountBox');
+      if (flash) flash.style.display = 'none';
+      if (count) count.style.display = 'none';
+
+      let prev = tabsBar.previousElementSibling;
+      while (prev) {
+        if (prev.tagName === 'DIV' && !prev.id?.includes('watermark')) {
+          prev.style.display = 'none';
+        }
+        prev = prev.previousElementSibling;
+      }
+      box.style.display = 'block';
+
+      tabsBar.querySelectorAll('button').forEach(b => {
+        const active = (b === tabBtn);
+        b.style.background = active ? '#1d4ed8' : '#fff';
+        b.style.color = active ? '#fff' : '#0f172a';
+        b.style.fontWeight = active ? '700' : '400';
+      });
+    }
+
+    tabBtn.addEventListener('click', openChallenge);
+
+    // عند الضغط على التبويبات الثلاثة الأصلية، أعد المعداد أو الصندوق المناسب وأخفِ التحدي
+    tabsBar.querySelectorAll('button').forEach(b => {
+      if (b === tabBtn) return;
+      b.addEventListener('click', () => {
+        box.style.display = 'none';
+        clearInterval(timer);
+        if (typeof window.cmShowTab === 'function') {
+          const txt = b.textContent || '';
+          if (txt.includes('بطاقات')) window.cmShowTab('flashcards');
+          else if (txt.includes('عدّ')) window.cmShowTab('count');
+          else window.cmShowTab('abacus');
+        }
+      });
+    });
+
+    // منطق اللعبة
+    let timer = null, timeLeft = 30, score = 0, answer = 0, running = false;
+    const choicesWrap = box.querySelector('#cmChChoices');
+    const qEl = box.querySelector('#cmChQ');
+    const tEl = box.querySelector('#cmChTime');
+    const sEl = box.querySelector('#cmChScore');
+    const mEl = box.querySelector('#cmChMsg');
+    const startBtn = box.querySelector('#cmChStart');
+
+    function buildQuestion() {
+      const a = Math.floor(Math.random() * 9) + 1;
+      const b = Math.floor(Math.random() * 9) + 1;
+      const isAdd = Math.random() > 0.35 || a < b;
+      answer = isAdd ? a + b : a - b;
+      qEl.textContent = isAdd ? `${a} + ${b}` : `${a} - ${b}`;
+
+      const set = new Set([answer]);
+      while (set.size < 4) {
+        const delta = Math.floor(Math.random() * 5) + 1;
+        const cand = Math.max(0, answer + (Math.random() > 0.5 ? delta : -delta));
+        set.add(cand);
+      }
+      const opts = Array.from(set).sort(() => Math.random() - 0.5);
+
+      choicesWrap.innerHTML = '';
+      opts.forEach(val => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = val;
+        btn.style.cssText = 'padding:12px;font-size:20px;font-weight:800;border-radius:12px;border:1px solid #cbd5e1;background:#f8fafc;color:#0f172a;cursor:pointer;';
+        btn.onclick = () => {
+          if (!running) return;
+          if (val === answer) {
+            score++;
+            sEl.textContent = score;
+            mEl.style.color = '#16a34a';
+            mEl.textContent = 'أحسنت! ✔';
+            buildQuestion();
+          } else {
+            mEl.style.color = '#dc2626';
+            mEl.textContent = 'جرّب خيارًا آخر';
+          }
+        };
+        choicesWrap.appendChild(btn);
+      });
+    }
+
+    startBtn.onclick = () => {
+      clearInterval(timer);
+      running = true;
+      timeLeft = 30;
+      score = 0;
+      tEl.textContent = timeLeft;
+      sEl.textContent = score;
+      mEl.textContent = '';
+      startBtn.textContent = 'إعادة';
+      buildQuestion();
+
+      timer = setInterval(() => {
+        timeLeft--;
+        tEl.textContent = timeLeft;
+        if (timeLeft <= 0) {
+          clearInterval(timer);
+          running = false;
+          choicesWrap.innerHTML = '';
+          qEl.textContent = 'انتهى الوقت!';
+          mEl.style.color = '#1d4ed8';
+          mEl.textContent = `نتيجتك: ${score} إجابة صحيحة`;
+        }
+      }, 1000);
+    };
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', mountChallenge);
+  } else {
+    mountChallenge();
+  }
+})();
+</script>
+  <script>
+  function cmShowTab(tab) {
+    const flashBox = document.getElementById('cmFlashcardsBox');
+    const countBox = document.getElementById('cmCountBox');
+    const tabsBar = document.getElementById('cm-tabs');
+
+    // إظهار أو إخفاء الأقسام حسب التبويب المختار
+    if (flashBox) flashBox.style.display = (tab === 'flash') ? 'block' : 'none';
+    if (countBox) countBox.style.display = (tab === 'count') ? 'block' : 'none';
+
+    // إخفاء أو إظهار منطقة المعداد التي تسبق شريط التبويبات
+    if (tabsBar) {
+      let prev = tabsBar.previousElementSibling;
+      const hiddenAbacusNodes = [];
+      while (prev) {
+        // نتجنب إخفاء العلامة المائية أو السكربتات
+        if (prev.tagName === 'DIV' && !prev.id?.includes('watermark')) {
+          prev.style.display = (tab === 'abacus') ? 'block' : 'none';
+        }
+        prev = prev.previousElementSibling;
+      }
+    }
+
+    // تمييز الزر النشط بصريًا
+    document.querySelectorAll('#cm-tabs button').forEach((btn, idx) => {
+      const names = ['abacus', 'flash', 'count'];
+      const active = names[idx] === tab;
+      btn.style.background = active ? '#1d4ed8' : '#ffffff';
+      btn.style.color = active ? '#ffffff' : '#0f172a';
+      btn.style.fontWeight = active ? '700' : '400';
+    });
+  }
+
+  window.addEventListener('DOMContentLoaded', () => cmShowTab('abacus'));
+</script>
 </body>
 </html>
